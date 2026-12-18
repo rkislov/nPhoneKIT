@@ -1,2 +1,6 @@
 nphonekit.js
 .notfirst
+.venv/
+build/
+dist/
+__pycache__/

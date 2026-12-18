@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=nPhoneKIT Desktop
+Comment=Android device diagnostics over ADB
+Comment[ru]=Диагностика Android через ADB
+Exec=nphonekit
+Icon=phone
+Categories=Utility;
+Terminal=false

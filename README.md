@@ -1,3 +1,63 @@
+# nPhoneKIT Desktop 1.0.0
+
+Экспериментальная настольная версия для macOS и Альт Линукс на базе
+[nPhoneKIT 1.6.8](https://github.com/nlckysolutions/nPhoneKIT/tree/abc2251).
+Версия Desktop нумеруется отдельно. Исходная программа остаётся в `main.py`.
+У пакетов отдельная точка входа [desktop/nphonekit.py](desktop/nphonekit.py).
+
+Интерфейс на русском показывает модель и версию Android, сведения о батарее,
+занятое место и сторонние приложения. Выберите телефон в списке, затем раздел.
+Над результатом видна команда ADB. Данные не отправляются на серверы проекта.
+В пакеты не входят операции обхода FRP и блокировки экрана, MTKClient,
+прошивка, операции с разделами и другие функции исходного приложения.
+
+## macOS · Apple Silicon
+
+Установите Android Platform Tools через Android Studio или Homebrew
+(`brew install --cask android-platform-tools`). Откройте
+`nPhoneKIT-1.0.0-macos-arm64.pkg`. Приложение устанавливается в
+`/Applications/nPhoneKIT.app`. Сборка для разработки, без сертификата
+Developer ID и нотариализации Apple. Если macOS блокирует установку,
+можно собрать приложение локально и запустить из `build/mac`.
+
+Сборка проверена с Python 3.14 и инструментами командной строки Xcode.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r packaging/macos/requirements.txt
+packaging/macos/build.sh
+```
+
+## Альт Линукс · p11
+
+Установите локальный пакет с правами администратора. APT подтянет PyQt5 и
+android-tools из репозитория дистрибутива.
+
+```sh
+apt-get install ./nphonekit-1.0.0-alt1.noarch.rpm
+```
+
+Запускайте из меню приложений или командой `nphonekit` от обычного пользователя.
+Для сборки установите `rpm-build rpm-build-python3 desktop-file-utils python3-module-PyQt5`
+и выполните `packaging/alt/build.sh` от обычного пользователя.
+Результаты находятся в `~/RPM/RPMS/noarch` и `~/RPM/SRPMS`.
+
+## Подключение и тесты
+
+Включите отладку по USB на своём устройстве, подключите его кабелем передачи
+данных, подтвердите запрос на телефоне и нажмите «Обновить».
+При проблемах с доступом в Linux проверьте права на USB и правила udev.
+Сборочные скрипты запускают тесты с имитацией ADB и проверяют открытие окна
+без обращения к телефону. Для отдельного запуска тестов с установленным PyQt5
+выполните `QT_QPA_PLATFORM=offscreen python3 desktop/test_desktop.py`.
+
+---
+
+## Оригинальная документация nPhoneKIT 1.6.8
+
+Следующее описание относится к исходному проекту и его набору функций.
+
 <div align="center" markdown="1">
 <h1>nPhoneKIT</h1>
   
