@@ -1,7 +1,11 @@
+import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
+
+import npk_addons
 
 import main
 
@@ -36,6 +40,60 @@ class PortTests(unittest.TestCase):
             with patch.object(main, "SETTINGS_PATH", Path(folder) / "config/settings.json"):
                 main.save_settings({"dark_theme": False})
                 self.assertEqual(main.load_settings(), {"dark_theme": False})
+
+
+class AddonTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.folder = Path(temp.name)
+        self.example = npk_addons.read_manifest(main.RESOURCES / "examples/display.json")
+
+    def write(self, name, data):
+        (self.folder / name).write_text(json.dumps(data), encoding="utf-8")
+
+    def test_composite_action(self):
+        device = Mock(return_value="OK")
+        _, _, action = npk_addons.actions(self.example)[0]
+        action(device)
+        self.assertEqual(device.call_args_list, [
+            call("shell", "getprop", "ro.product.model"),
+            call("shell", "wm", "size"), call("shell", "wm", "density")])
+
+    def test_invalid_addons_are_isolated(self):
+        self.write("a.json", self.example)
+        self.write("b.json", self.example)
+        self.write("c.json", dict(self.example, id="reserved", tab="ADB"))
+        self.write("d.json", dict(self.example, api=2))
+        self.write("e.json", dict(self.example, buttons=[{"label": "X", "steps": ["unknown"]}]))
+        (self.folder / "f.json").write_text("{")
+        found, errors = npk_addons.discover([self.folder], ["ADB"])
+        self.assertEqual(list(found), ["example.display"])
+        self.assertEqual(len(errors), 5)
+
+    def test_live_reload(self):
+        app = main.QtWidgets.QApplication.instance() or main.QtWidgets.QApplication([])
+        with patch.object(main, "ADDON_DIRS", (main.RESOURCES / "addons", self.folder)), \
+                patch.object(main, "SETTINGS_PATH", self.folder / "config/settings.json"), \
+                patch.object(sys, "stdout"), patch.object(sys, "stderr"):
+            win = main.MainWindow()
+            self.assertIn("Device", win._brand_index)
+            self.assertNotIn("Display", win._brand_index)
+            win.set_brand("Android")
+            manager = npk_addons.Manager(win, main.ADDON_DIRS, win.core_tabs, [])
+            self.write("display.json", self.example)
+            manager.reload()
+            self.assertEqual(manager.items.count(), 2)
+            manager.items.item(0).setCheckState(main.QtCore.Qt.Unchecked)
+            with patch.object(npk_addons, "Manager", return_value=manager), \
+                    patch.object(manager, "exec_", return_value=manager.Accepted):
+                win.open_addons()
+            self.assertIn("Display", win._brand_index)
+            self.assertNotIn("Device", win._brand_index)
+            self.assertEqual(win.tabs.tabText(win.tabs.currentIndex()), "Android")
+            self.assertEqual(main.load_settings()["disabled_addons"], ["nphonekit.device"])
+            win.close()
+            app.processEvents()
 
 
 if __name__ == "__main__":

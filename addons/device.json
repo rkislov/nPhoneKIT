@@ -1,0 +1,11 @@
+{
+  "api": 1,
+  "id": "nphonekit.device",
+  "tab": "Device",
+  "buttons": [
+    {"label": "Wi-Fi status", "steps": ["wifi"]},
+    {"label": "Battery", "steps": ["battery"]},
+    {"label": "Storage", "steps": ["storage"]},
+    {"label": "Device summary", "steps": ["model", "android", "battery", "storage"]}
+  ]
+}

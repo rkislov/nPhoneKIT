@@ -1,10 +1,18 @@
-# nPhoneKIT 1.6.8 • macOS and ALT Linux port
+# nPhoneKIT 1.6.8.1 • macOS and ALT Linux port
 
 Experimental partial port of [upstream abc2251](https://github.com/nlckysolutions/nPhoneKIT/tree/abc2251).
 Both packages run the modified upstream `main.py` with its Qt window, tabs,
 worker pool, console, themes and XML strings. Settings are saved per user
 under Application Support on macOS and XDG_CONFIG_HOME (default ~/.config)
 on Linux. No root privileges are needed to run the GUI.
+
+## Add-ons
+
+Open **Add-ons → Open folder**, copy [display.json](examples/display.json)
+there, then click **Reload → Apply**. New tabs and report buttons are
+loaded without a restart. API 1 supports sequences of predefined read-only
+operations on an authorized device. See the [manifest guide](ADDONS.md)
+and [bundled Device add-on](addons/device.json).
 
 ## Scope of this branch
 
@@ -44,7 +52,7 @@ Install build dependencies as root with
 `apt-get install rpm-build rpm-build-python3 desktop-file-utils python3-module-PyQt5`.
 Run `packaging/alt/build.sh` as a regular user. The binary and source packages
 are written to ~/RPM/RPMS/noarch and ~/RPM/SRPMS. Install as root with
-`apt-get install ./nphonekit-1.6.8-alt1.noarch.rpm` from the directory
+`apt-get install ./nphonekit-1.6.8.1-alt1.noarch.rpm` from the directory
 containing the binary RPM. Start with `nphonekit` or the application menu.
 
 ## Upstream README for reference

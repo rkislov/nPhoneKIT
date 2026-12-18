@@ -1,0 +1,8 @@
+{
+  "api": 1,
+  "id": "example.display",
+  "tab": "Display",
+  "buttons": [
+    {"label": "Screen report", "steps": ["model", "resolution", "density"]}
+  ]
+}

@@ -25,7 +25,9 @@ from pathlib import Path
 from PyQt5 import QtCore, QtGui, QtWidgets
 from PyQt5.QtGui import QFont
 
-VERSION = "1.6.8"
+import npk_addons
+
+VERSION = "1.6.8.1"
 # This program is free software: you can redistribute it and/or modify it 
 # under the terms of the GNU General Public License as published by the Free Software Foundation, 
 # either version 3 of the License, or any later version.
@@ -51,6 +53,9 @@ if sys.platform == "darwin":
 else:
     config_dir = Path(os.getenv("XDG_CONFIG_HOME") or Path.home() / ".config")
 SETTINGS_PATH = config_dir / "nPhoneKIT/settings.json"
+
+
+ADDON_DIRS = (RESOURCES / "addons", SETTINGS_PATH.parent / "addons")
 
 
 def load_settings():
@@ -651,7 +656,14 @@ class MainWindow(QtWidgets.QMainWindow):
         btnSettings = QtWidgets.QPushButton(strings.get('settingsMenuTitleText','Settings'))
         btnSettings.clicked.connect(self.open_settings)
 
-        hlay.addWidget(logo); hlay.addSpacing(10); hlay.addLayout(tbox); hlay.addStretch(1); hlay.addWidget(btnSettings)
+        addons = QtWidgets.QPushButton("Add-ons")
+        addons.clicked.connect(self.open_addons)
+        hlay.addWidget(logo)
+        hlay.addSpacing(10)
+        hlay.addLayout(tbox)
+        hlay.addStretch(1)
+        hlay.addWidget(addons)
+        hlay.addWidget(btnSettings)
         return bar
 
     def _brand_tab(self, title, actions):
@@ -714,8 +726,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 (strings["samImeiCheck"], "Open IMEI.info for manual entry", "imei"),
                 (strings["samRemoveBloat"], strings["samRemoveBloatInfo"], "remove"),
             ],
-            "Android": [info, restart, ("Wi-Fi status", "Read Wi-Fi status via ADB",
-                                       lambda device: print(device("shell", "cmd", "wifi", "status")))],
+            "Android": [info, restart],
             "ADB": [
                 (strings["fbp"], strings["fbpInfo"], "battery"),
                 (strings["rbp"], strings["rbpInfo"], resetBatteryPercent),
@@ -729,8 +740,41 @@ class MainWindow(QtWidgets.QMainWindow):
                 (strings["bugReport"], "Open GitHub", "bug_report"),
             ],
         }
+        self.core_tabs = tuple(tabs)
+        found, errors = npk_addons.discover(ADDON_DIRS, self.core_tabs)
+        for error in errors:
+            print("Add-on FAIL", error)
+        for key, addon in found.items():
+            if key not in self.disabled_addons():
+                tabs[addon["tab"]] = npk_addons.actions(addon)
+
+        selected = self.tabs.tabText(self.tabs.currentIndex())
+        while self.tabs.count():
+            page = self.tabs.widget(0)
+            self.tabs.removeTab(0)
+            page.deleteLater()
+        self._brand_index.clear()
         for title, actions in tabs.items():
             self._brand_index[title] = self.tabs.addTab(self._brand_tab(title, actions), title)
+
+        self.set_brand(selected)
+
+    def disabled_addons(self):
+        value = self._settings.get("disabled_addons")
+        return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
+
+    def open_addons(self):
+        dialog = npk_addons.Manager(self, ADDON_DIRS, self.core_tabs, self.disabled_addons())
+        if dialog.exec_() == QtWidgets.QDialog.Accepted:
+            updated = dict(self._settings, disabled_addons=dialog.selection())
+            try:
+                save_settings(updated)
+            except OSError as error:
+                QtWidgets.QMessageBox.warning(self, "Add-ons", str(error))
+            else:
+                self._settings = updated
+                self._build_brand_tabs()
+        dialog.deleteLater()
 
     def choose_packages(self):
         dialog = QtWidgets.QDialog(self)
