@@ -1,6 +1,8 @@
 """Declarative nPhoneKIT add-ons. Manifest values select predefined operations."""
 import json
 import re
+
+import npk_reports
 from functools import partial
 
 from PyQt5 import QtCore, QtGui, QtWidgets as W
@@ -25,8 +27,13 @@ def valid_text(value):
 
 def read_manifest(path):
     if path.is_symlink() or not path.is_file() or path.stat().st_size > 32768:
-        raise ValueError("Expected a regular JSON file up to 32 KiB")
-    data = json.loads(path.read_text(encoding="utf-8"))
+        raise ValueError("Expected a regular .json or .py file up to 32 KiB")
+    source = path.read_text(encoding="utf-8-sig")
+    reports = ()
+    if path.suffix == ".py":
+        data, reports = npk_reports.parse(source)
+    else:
+        data = json.loads(source)
     if (not isinstance(data, dict) or set(data) != {"api", "id", "tab", "buttons"}
             or type(data["api"]) is not int or data["api"] != 1):
         raise ValueError("Expected api 1, id, tab and buttons")
@@ -48,6 +55,8 @@ def read_manifest(path):
         if (not isinstance(steps, list) or not 1 <= len(steps) <= 8
                 or any(not isinstance(s, str) or s not in OPERATIONS for s in steps)):
             raise ValueError("Expected 1–8 known operations")
+    for button, body in zip(buttons, reports):
+        button["report"] = body
     return data
 
 
@@ -56,7 +65,7 @@ def discover(folders, reserved):
     tabs = {name.casefold() for name in reserved}
     for folder in folders:
         try:
-            files = sorted(folder.glob("*.json"))
+            files = sorted([*folder.glob("*.json"), *folder.glob("*.py")])
         except OSError as error:
             errors.append(str(error))
             continue
@@ -67,19 +76,23 @@ def discover(folders, reserved):
                     raise ValueError("Duplicate id or tab name")
                 tabs.add(data["tab"].casefold())
                 found[data["id"]] = data
-            except (OSError, ValueError, RecursionError) as error:
+            except (OSError, ValueError, SyntaxError, RecursionError, OverflowError) as error:
                 errors.append(f"{path.name}: {error}")
     return found, errors
 
 
-def run_steps(device, steps):
+def run_steps(device, steps, report=None):
+    if report:
+        inputs = {step: device("shell", *OPERATIONS[step]) for step in steps}
+        print(npk_reports.render(report, inputs))
+        return
     for step in steps:
         print(f"— {step} —")
         print(device("shell", *OPERATIONS[step]))
 
 
 def actions(data):
-    return [(b["label"], " → ".join(b["steps"]), partial(run_steps, steps=tuple(b["steps"])))
+    return [(b["label"], " → ".join(b["steps"]), partial(run_steps, steps=tuple(b["steps"]), report=b.get("report")))
             for b in data["buttons"]]
 
 

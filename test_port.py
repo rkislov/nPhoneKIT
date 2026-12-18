@@ -71,6 +71,37 @@ class AddonTests(unittest.TestCase):
         self.assertEqual(list(found), ["example.display"])
         self.assertEqual(len(errors), 5)
 
+    def test_python_reports(self):
+        manifest = npk_addons.read_manifest(main.RESOURCES / "examples/battery_report.py")
+        charge, temperature = npk_addons.actions(manifest)
+        device = Mock(side_effect=["S10e", "level: 9\nscale: 50", "temperature: 313", ""])
+        with patch("builtins.print") as output:
+            charge[2](device)
+            output.assert_called_with("S10e · Низкий заряд 18%")
+            temperature[2](device)
+            output.assert_called_with("Температура батареи 31.3 °C")
+            temperature[2](device)
+            output.assert_called_with("Датчик температуры недоступен")
+
+    def test_report_errors(self):
+        source = (main.RESOURCES / "examples/battery_report.py").read_text(encoding="utf-8")
+        for i, change in enumerate(["import sys", "run()", "def bad(", "while True: pass"]):
+            (self.folder / f"bad{i}.py").write_text(source + "\n" + change, encoding="utf-8")
+        (self.folder / "unknown.py").write_text(source.replace("model", "unknown"), encoding="utf-8")
+        self.write("display.json", self.example)
+        found, errors = npk_addons.discover([self.folder], [])
+        self.assertEqual(list(found), ["example.display"])
+        self.assertEqual(len(errors), 5)
+
+    def test_changed_python_file(self):
+        path = self.folder / "sample.py"
+        source = (main.RESOURCES / "examples/battery_report.py").read_text(encoding="utf-8")
+        for name in ("Charge A", "Charge B"):
+            path.write_text(source.replace("Заряд в процентах", name), encoding="utf-8")
+            found, errors = npk_addons.discover([self.folder], [])
+            self.assertFalse(errors)
+            self.assertEqual(npk_addons.actions(found["example.battery"])[0][0], name)
+
     def test_live_reload(self):
         app = main.QtWidgets.QApplication.instance() or main.QtWidgets.QApplication([])
         with patch.object(main, "ADDON_DIRS", (main.RESOURCES / "addons", self.folder)), \
@@ -82,13 +113,16 @@ class AddonTests(unittest.TestCase):
             win.set_brand("Android")
             manager = npk_addons.Manager(win, main.ADDON_DIRS, win.core_tabs, [])
             self.write("display.json", self.example)
+            example = main.RESOURCES / "examples/battery_report.py"
+            (self.folder / "battery.py").write_bytes(example.read_bytes())
             manager.reload()
-            self.assertEqual(manager.items.count(), 2)
+            self.assertEqual(manager.items.count(), 3)
             manager.items.item(0).setCheckState(main.QtCore.Qt.Unchecked)
             with patch.object(npk_addons, "Manager", return_value=manager), \
                     patch.object(manager, "exec_", return_value=manager.Accepted):
                 win.open_addons()
             self.assertIn("Display", win._brand_index)
+            self.assertIn("Батарея", win._brand_index)
             self.assertNotIn("Device", win._brand_index)
             self.assertEqual(win.tabs.tabText(win.tabs.currentIndex()), "Android")
             self.assertEqual(main.load_settings()["disabled_addons"], ["nphonekit.device"])

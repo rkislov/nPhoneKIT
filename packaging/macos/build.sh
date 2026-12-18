@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-version=1.6.8.1
+version=1.6.8.2
 mkdir -p build dist
 QT_QPA_PLATFORM=offscreen python3 test_port.py
 python3 -m PyInstaller --clean --noconfirm --windowed --name nPhoneKIT \
