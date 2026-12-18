@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=nPhoneKIT
+Comment=Android device tools over ADB
+Comment[ru]=Управление Android через ADB
+Exec=nphonekit
+Icon=phone
+Categories=Utility;
+Terminal=false

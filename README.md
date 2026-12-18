@@ -1,3 +1,54 @@
+# nPhoneKIT 1.6.8 • macOS and ALT Linux port
+
+Experimental partial port of [upstream abc2251](https://github.com/nlckysolutions/nPhoneKIT/tree/abc2251).
+Both packages run the modified upstream `main.py` with its Qt window, tabs,
+worker pool, console, themes and XML strings. Settings are saved per user
+under Application Support on macOS and XDG_CONFIG_HOME (default ~/.config)
+on Linux. No root privileges are needed to run the GUI.
+
+## Scope of this branch
+
+Connect one authorized device with USB debugging enabled for ADB actions.
+The port reads firmware information and Wi-Fi status, supports normal reboot
+and Samsung Download Mode, sets and resets simulated battery levels and
+allows selective removal of Samsung apps for user 0. Uninstallation can
+erase app data. IMEI lookup opens a browser for manual entry. Feedback
+opens a GitHub form. Recovery links to official Google and Samsung help
+and does not unlock or erase devices.
+
+The original modem routines, forced crashes, hidden Wi-Fi test menu,
+screen lock and FRP bypasses, MTKClient integration, telemetry and automatic
+updates are excluded. The upstream documentation below describes the original
+release. This branch has only been tested with simulated ADB responses and
+GUI startup checks, without a physical phone.
+
+## macOS (tested on Apple Silicon)
+
+Install Android SDK Platform Tools separately via Android Studio or
+`brew install --cask android-platform-tools`. Build with Python 3.14 and
+Xcode command line tools.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r packaging/macos/requirements.txt
+packaging/macos/build.sh
+```
+
+The app in build/mac is ad-hoc signed. The installer in dist targets
+/Applications and is unsigned and unnotarized.
+
+## ALT Linux p11 (tested on aarch64)
+
+Install build dependencies as root with
+`apt-get install rpm-build rpm-build-python3 desktop-file-utils python3-module-PyQt5`.
+Run `packaging/alt/build.sh` as a regular user. The binary and source packages
+are written to ~/RPM/RPMS/noarch and ~/RPM/SRPMS. Install as root with
+`apt-get install ./nphonekit-1.6.8-alt1.noarch.rpm` from the directory
+containing the binary RPM. Start with `nphonekit` or the application menu.
+
+## Upstream README for reference
+
 <div align="center" markdown="1">
 <h1>nPhoneKIT</h1>
   
